@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="order-header">
+  <h1>Order #{{ order.id }}</h1>
+  <div class="order-status">
+    <span class="status-badge status-{{ order.status.value if order.status else 'pending' }}">
+      {% if order.status %}
+        {{ order.status.value.replace('_', ' ').title() }}
+      {% else %}
+        Pending
+      {% endif %}
+    </span>
+  </div>
+</div>
+
+<div class="order-layout">
+  <div class="order-main">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>📋 Order Details</h3>
+        <div class="order-meta">
+          <span>🕒 {{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else 'N/A' }}</span>
+          <span>🍽️ {{ order.order_type.value.replace('_', ' ').title() if order.order_type else 'N/A' }}</span>
+          {% if order.customer_id %}
+            <span>👤 Customer #{{ order.customer_id }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="order-items">
+        <table class="table enhanced-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Unit Price</th>
+              <th>Line Total</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for oi, item in items %}
+            <tr>
+              <td class="item-name">{{ item.name }}</td>
+              <td class="qty">{{ oi.qty }}</td>
+              <td class="price">${{ '%.2f'|format(oi.price) }}</td>
+              <td class="line-total">${{ '%.2f'|format(oi.qty * oi.price) }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if order.notes %}
+      <div class="order-notes">
+        <h4>📝 Special Instructions</h4>
+        <p class="notes-text">{{ order.notes }}</p>
+      </div>
+      {% endif %}
+
+      <div class="order-totals">
+        <div class="totals-grid">
+          <div class="total-row">
+            <span>Subtotal:</span>
+            <span>${{ '%.2f'|format(order.subtotal if order.subtotal else (order.total - order.service_charge - order.tax)) }}</span>
+          </div>
+          {% if order.discount_amount and order.discount_amount > 0 %}
+          <div class="total-row discount">
+            <span>💰 Discount:</span>
+            <span>-${{ '%.2f'|format(order.discount_amount) }}</span>
+          </div>
+          {% endif %}
+          <div class="total-row">
+            <span>Service Charge:</span>
+            <span>${{ '%.2f'|format(order.service_charge) }}</span>
+          </div>
+          <div class="total-row">
+            <span>Tax:</span>
+            <span>${{ '%.2f'|format(order.tax) }}</span>
+          </div>
+          <div class="total-row final">
+            <span><strong>Total:</strong></span>
+            <span><strong>${{ '%.2f'|format(order.total) }}</strong></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="order-sidebar">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>💳 Payment Information</h3>
+      </div>
+      
+      <div class="payment-summary">
+        <div class="payment-row">
+          <span>Total Amount:</span>
+          <span class="amount">${{ '%.2f'|format(order.total) }}</span>
+        </div>
+        <div class="payment-row">
+          <span>Amount Paid:</span>
+          <span class="amount paid">${{ '%.2f'|format(paid) }}</span>
+        </div>
+        <div class="payment-row final">
+          <span>Amount Due:</span>
+          <span class="amount due">${{ '%.2f'|format(due) }}</span>
+        </div>
+      </div>
+
+      {% if payments %}
+      <div class="payment-history">
+        <h4>Payment History</h4>
+        <div class="payments-list">
+          {% for p in payments %}
+            <div class="payment-item">
+              <div class="payment-method">{{ p.method.value.title() if p.method else 'N/A' }}</div>
+              <div class="payment-amount">${{ '%.2f'|format(p.amount) }}</div>
+              <div class="payment-time">{{ p.created_at.strftime('%H:%M') if p.created_at else 'N/A' }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if due > 0 %}
+      <div class="payment-form">
+        <h4>💰 Process Payment</h4>
+        <form method="post" action="/pos/pay" class="payment-form-inner">
+          <input type="hidden" name="order_id" value="{{ order.id }}" />
+          
+          <div class="form-group">
+            <label>Payment Method</label>
+            <select name="method" class="form-control">
+              <option value="cash">💵 Cash</option>
+              <option value="card">💳 Card</option>
+              <option value="wallet">📱 Digital Wallet</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Amount</label>
+            <input name="amount" type="number" step="0.01" value="{{ '%.2f'|format(due) }}" class="form-control" required />
+          </div>
+          
+          <button type="submit" class="btn-primary btn-large">Process Payment</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="payment-complete">
+        <div class="success-message">
+          ✅ Payment Complete
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3>🔧 Order Actions</h3>
+      </div>
+      
+      <div class="action-buttons">
+        <a href="/pos" class="btn-secondary">← Back to POS</a>
+        {% if order.status and order.status.value != 'cancelled' %}
+        <button class="btn-warning" onclick="updateOrderStatus('{{ order.id }}', 'cancelled')">Cancel Order</button>
+        {% endif %}
+        {% if order.status and order.status.value == 'paid' %}
+        <button class="btn-info" onclick="printReceipt('{{ order.id }}')">🖨️ Print Receipt</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateOrderStatus(orderId, status) {
+    if (confirm(`Are you sure you want to ${status} this order?`)) {
+        // This would typically make an AJAX call to update status
+        fetch(`/pos/order/${orderId}/status`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ status: status })
+        }).then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                alert('Failed to update order status');
+            }
+        });
+    }
+}
+
+function printReceipt(orderId) {
+    window.open(`/pos/order/${orderId}/receipt`, '_blank');
+}
+</script>
+{% endblock %}

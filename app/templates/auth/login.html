@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Restaurant ERP</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body class="login-body">
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <h1>🍽️ Restaurant ERP</h1>
+                <p>Sign in to your account</p>
+            </div>
+            
+            {% if error %}
+            <div class="alert alert-error">
+                {{ error }}
+            </div>
+            {% endif %}
+            
+            <form method="post" action="/auth/login" class="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" class="form-control" required autofocus>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-control" required>
+                </div>
+                
+                <button type="submit" class="btn-primary btn-large">Sign In</button>
+            </form>
+            
+            <div class="login-footer">
+                <div class="demo-accounts">
+                    <h4>Demo Accounts:</h4>
+                    <div class="demo-list">
+                        <div class="demo-account">
+                            <strong>Admin:</strong> admin / admin
+                        </div>
+                        <div class="demo-account">
+                            <strong>Manager:</strong> manager / manager
+                        </div>
+                        <div class="demo-account">
+                            <strong>Staff:</strong> staff / staff
+                        </div>
+                        <div class="demo-account">
+                            <strong>Finance:</strong> finance / finance
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

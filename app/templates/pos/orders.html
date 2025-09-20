@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="orders-header">
+  <h1>📋 Orders Management</h1>
+</div>
+
+<div class="orders-container">
+  <div class="orders-list">
+    {% for order in orders %}
+    <div class="order-card">
+      <div class="order-header">
+        <div class="order-info">
+          <h3>Order #{{ order.id }}</h3>
+          <span class="order-type {{ order.order_type }}">
+            {% if order.order_type == 'dine_in' %}
+              🍽️ ترابيزة - Dine In
+            {% elif order.order_type == 'delivery' %}
+              🚚 توصيل - Delivery
+            {% elif order.order_type == 'takeaway' %}
+              📦 استلام - Takeaway
+            {% endif %}
+          </span>
+        </div>
+        <div class="order-status">
+          <span class="status-badge status-{{ order.status.value }}">
+            {{ order.status.value.title() }}
+          </span>
+        </div>
+      </div>
+      
+      <div class="order-details">
+        <div class="order-meta">
+          <div class="meta-item">
+            <strong>Date:</strong> {{ order.created_at.strftime('%Y-%m-%d %H:%M') }}
+          </div>
+          {% if order.customer %}
+          <div class="meta-item">
+            <strong>Customer:</strong> {{ order.customer.name }}
+          </div>
+          {% endif %}
+          <div class="meta-item">
+            <strong>Total:</strong> ${{ '%.2f'|format(order.total) }}
+          </div>
+        </div>
+        
+        {% if order.items %}
+        <div class="order-items">
+          <h4>Items:</h4>
+          <ul>
+            {% for item in order.items %}
+            <li>{{ item.qty }}x {{ item.item.name }} - ${{ '%.2f'|format(item.price * item.qty) }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+        
+        {% if order.notes %}
+        <div class="order-notes">
+          <strong>Notes:</strong> {{ order.notes }}
+        </div>
+        {% endif %}
+      </div>
+      
+      <div class="order-actions">
+        {% if order.status.value == 'pending' %}
+        <button onclick="updateOrderStatus({{ order.id }}, 'preparing')" class="btn-warning">
+          Start Preparing
+        </button>
+        {% elif order.status.value == 'preparing' %}
+        <button onclick="updateOrderStatus({{ order.id }}, 'ready')" class="btn-info">
+          Mark Ready
+        </button>
+        {% elif order.status.value == 'ready' %}
+        <button onclick="updateOrderStatus({{ order.id }}, 'completed')" class="btn-success">
+          Complete Order
+        </button>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    
+    {% if not orders %}
+    <div class="empty-state">
+      <h3>No orders found</h3>
+      <p>Orders will appear here once they are created.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function updateOrderStatus(orderId, newStatus) {
+    try {
+        const response = await fetch(`/pos/order/${orderId}/status`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ status: newStatus })
+        });
+        
+        if (response.ok) {
+            location.reload();
+        } else {
+            alert('Failed to update order status');
+        }
+    } catch (error) {
+        console.error('Error updating order status:', error);
+        alert('Error updating order status');
+    }
+}
+</script>
+{% endblock %}

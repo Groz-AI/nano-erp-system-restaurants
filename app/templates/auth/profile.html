@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="profile-header">
+  <h1>👤 User Profile</h1>
+  <div class="user-info">
+    <span class="username">{{ user.username }}</span>
+    <span class="role-badge role-{{ user.role.value }}">{{ user.role.value.replace('_', ' ').title() }}</span>
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-error">
+  {{ error }}
+</div>
+{% endif %}
+
+{% if success %}
+<div class="alert alert-success">
+  {{ success }}
+</div>
+{% endif %}
+
+<div class="profile-layout">
+  <div class="profile-main">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>✏️ Edit Profile</h3>
+      </div>
+      
+      <form method="post" action="/auth/profile" class="profile-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" class="form-control" value="{{ user.username }}" disabled>
+            <small class="form-text">Username cannot be changed</small>
+          </div>
+          <div class="form-group">
+            <label>Role</label>
+            <input type="text" class="form-control" value="{{ user.role.value.replace('_', ' ').title() }}" disabled>
+            <small class="form-text">Role is assigned by administrator</small>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Full Name</label>
+          <input name="full_name" type="text" class="form-control" value="{{ user.full_name or '' }}" required>
+        </div>
+        
+        <div class="form-group">
+          <label>Email</label>
+          <input name="email" type="email" class="form-control" value="{{ user.email or '' }}">
+        </div>
+        
+        <div class="password-section">
+          <h4>🔒 Change Password</h4>
+          <div class="form-group">
+            <label>Current Password</label>
+            <input name="current_password" type="password" class="form-control">
+          </div>
+          
+          <div class="form-group">
+            <label>New Password</label>
+            <input name="new_password" type="password" class="form-control">
+          </div>
+          
+          <small class="form-text">Leave password fields empty to keep current password</small>
+        </div>
+        
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save Changes</button>
+          <a href="/" class="btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="profile-sidebar">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>📊 Account Information</h3>
+      </div>
+      
+      <div class="account-info">
+        <div class="info-item">
+          <strong>Username:</strong>
+          <span>{{ user.username }}</span>
+        </div>
+        <div class="info-item">
+          <strong>Role:</strong>
+          <span class="role-badge role-{{ user.role.value }}">{{ user.role.value.replace('_', ' ').title() }}</span>
+        </div>
+        <div class="info-item">
+          <strong>Status:</strong>
+          <span class="status-badge {% if user.active %}status-active{% else %}status-inactive{% endif %}">
+            {% if user.active %}Active{% else %}Inactive{% endif %}
+          </span>
+        </div>
+        <div class="info-item">
+          <strong>Created:</strong>
+          <span>{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else 'N/A' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3>🔐 Permissions</h3>
+      </div>
+      
+      <div class="permissions-list">
+        {% if user.role.value == 'admin' %}
+          <div class="permission-item granted">✅ Full System Access</div>
+          <div class="permission-item granted">✅ User Management</div>
+          <div class="permission-item granted">✅ Financial Reports</div>
+          <div class="permission-item granted">✅ System Settings</div>
+        {% elif user.role.value == 'manager' %}
+          <div class="permission-item granted">✅ Order Management</div>
+          <div class="permission-item granted">✅ Inventory Management</div>
+          <div class="permission-item granted">✅ Customer Management</div>
+          <div class="permission-item granted">✅ Reports Access</div>
+          <div class="permission-item denied">❌ System Settings</div>
+        {% elif user.role.value == 'staff' %}
+          <div class="permission-item granted">✅ POS Operations</div>
+          <div class="permission-item granted">✅ Order Processing</div>
+          <div class="permission-item granted">✅ Customer Service</div>
+          <div class="permission-item denied">❌ Inventory Management</div>
+          <div class="permission-item denied">❌ Financial Reports</div>
+        {% elif user.role.value == 'finance' %}
+          <div class="permission-item granted">✅ Financial Reports</div>
+          <div class="permission-item granted">✅ Transaction Management</div>
+          <div class="permission-item granted">✅ Expense Tracking</div>
+          <div class="permission-item denied">❌ Order Management</div>
+          <div class="permission-item denied">❌ Inventory Access</div>
+        {% elif user.role.value == 'delivery_staff' %}
+          <div class="permission-item granted">✅ Delivery Management</div>
+          <div class="permission-item granted">✅ Order Status Updates</div>
+          <div class="permission-item denied">❌ POS Operations</div>
+          <div class="permission-item denied">❌ Financial Access</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

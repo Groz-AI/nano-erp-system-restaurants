@@ -1,0 +1,629 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>💰 Finance Management - ماليات</h1>
+
+<div class="stats-grid">
+  <div class="stat-card revenue">
+    <div class="stat-icon">💰</div>
+    <div class="stat-value">${{ '%.2f'|format(financial_summary.total_revenue) }}</div>
+    <div class="stat-label">Total Revenue</div>
+  </div>
+  <div class="stat-card sales">
+    <div class="stat-icon">📊</div>
+    <div class="stat-value">${{ '%.2f'|format(financial_summary.total_sales) }}</div>
+    <div class="stat-label">Sales</div>
+  </div>
+  <div class="stat-card tax">
+    <div class="stat-icon">🧾</div>
+    <div class="stat-value">${{ '%.2f'|format(financial_summary.total_tax) }}</div>
+    <div class="stat-label">Tax Collected</div>
+  </div>
+  <div class="stat-card daily-sales">
+    <div class="stat-icon">📅</div>
+    <div class="stat-value">${{ '%.2f'|format(financial_summary.daily_sales) }}</div>
+    <div class="stat-label">Today's Sales</div>
+  </div>
+</div>
+
+<!-- Finance Module Cards -->
+<div class="finance-modules-grid">
+  <div class="finance-module-card" onclick="showInvoicesSection()">
+    <div class="module-icon">📄</div>
+    <div class="module-title">Invoices</div>
+    <div class="module-count">{{ recent_invoices|length }} recent</div>
+  </div>
+  
+  <div class="finance-module-card" onclick="showPaymentsSection()">
+    <div class="module-icon">💳</div>
+    <div class="module-title">Payments</div>
+    <div class="module-count">{{ recent_payments|length }} recent</div>
+  </div>
+  
+  <div class="finance-module-card" onclick="showReceivablesSection()">
+    <div class="module-icon">📋</div>
+    <div class="module-title">Accounts Receivable</div>
+    <div class="module-count">{{ ar_summary|length }} outstanding</div>
+  </div>
+  
+  <div class="finance-module-card" onclick="showPayablesSection()">
+    <div class="module-icon">📝</div>
+    <div class="module-title">Accounts Payable</div>
+    <div class="module-count">View suppliers</div>
+  </div>
+  
+  <div class="finance-module-card" onclick="showTaxSection()">
+    <div class="module-icon">🧾</div>
+    <div class="module-title">Tax Reports</div>
+    <div class="module-count">Monthly summary</div>
+  </div>
+  
+  <div class="finance-module-card" onclick="window.location.href='/finance/reports'">
+    <div class="module-icon">📈</div>
+    <div class="module-title">Reports</div>
+    <div class="module-count">View all</div>
+  </div>
+</div>
+
+<!-- Invoices Section -->
+<div id="invoicesSection" class="finance-section" style="display: none;">
+  <div class="section-header">
+    <h2>📄 Invoices Management</h2>
+    <button class="btn-secondary" onclick="hideAllSections()">← Back to Dashboard</button>
+  </div>
+  
+  <div class="card-body">
+    <h5 class="card-title">📋 Invoices</h5>
+    
+    <!-- Invoice Filters -->
+    <div class="row mb-3">
+      <div class="col-md-3">
+        <select id="status-filter" class="form-select form-select-sm">
+          <option value="">All Status</option>
+          <option value="draft">Draft</option>
+          <option value="sent">Sent</option>
+          <option value="paid">Paid</option>
+          <option value="overdue">Overdue</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <input type="date" id="date-from" class="form-control form-control-sm" placeholder="From Date">
+      </div>
+      <div class="col-md-3">
+        <input type="date" id="date-to" class="form-control form-control-sm" placeholder="To Date">
+      </div>
+      <div class="col-md-3">
+        <input type="text" id="customer-search" class="form-control form-control-sm" placeholder="Search customer...">
+      </div>
+    </div>
+    
+    <!-- Invoice Table -->
+    <div class="table-responsive">
+      <table class="table table-sm table-hover">
+        <thead class="table-light">
+          <tr>
+            <th>Invoice #</th>
+            <th>Customer</th>
+            <th>Date</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="invoices-table-body">
+          <!-- Invoices will be loaded here -->
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Pagination -->
+    <nav aria-label="Invoice pagination">
+      <ul class="pagination pagination-sm justify-content-center" id="invoice-pagination">
+        <!-- Pagination will be loaded here -->
+      </ul>
+    </nav>
+  </div>
+</div>
+
+<!-- Payments Section -->
+<div id="paymentsSection" class="finance-section" style="display: none;">
+  <div class="section-header">
+    <h2>💳 Payments Management</h2>
+    <button class="btn-secondary" onclick="hideAllSections()">← Back to Dashboard</button>
+  </div>
+  
+  <div class="payments-table">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Payment Date</th>
+          <th>Invoice #</th>
+          <th>Method</th>
+          <th>Amount</th>
+          <th>Reference</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in recent_payments %}
+        <tr>
+          <td>{{ payment.date.strftime('%Y-%m-%d %H:%M') if payment.date else 'N/A' }}</td>
+          <td>#{{ payment.invoice_id }}</td>
+          <td><span class="badge badge-{{ payment.method }}">{{ payment.method.title() }}</span></td>
+          <td>${{ '%.2f'|format(payment.amount) }}</td>
+          <td>{{ payment.reference or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Accounts Receivable Section -->
+<div id="receivablesSection" class="finance-section" style="display: none;">
+  <div class="section-header">
+    <h2>📋 Accounts Receivable</h2>
+    <button class="btn-secondary" onclick="hideAllSections()">← Back to Dashboard</button>
+  </div>
+  
+  <div class="receivables-table">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>Invoice #</th>
+          <th>Amount</th>
+          <th>Balance</th>
+          <th>Due Date</th>
+          <th>Days Overdue</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ar, customer_name in ar_summary %}
+        <tr class="{{ 'overdue' if ar.due_date < now() else '' }}">
+          <td>{{ customer_name }}</td>
+          <td>{{ ar.invoice.invoice_no if ar.invoice else 'N/A' }}</td>
+          <td>${{ '%.2f'|format(ar.amount) }}</td>
+          <td>${{ '%.2f'|format(ar.balance) }}</td>
+          <td>{{ ar.due_date.strftime('%Y-%m-%d') }}</td>
+          <td>{{ max(0, (now().date() - ar.due_date.date()).days) }}</td>
+          <td>
+            {% if ar.balance > 0 %}
+              <span class="badge badge-warning">Outstanding</span>
+            {% else %}
+              <span class="badge badge-success">Paid</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Accounts Payable Section -->
+<div id="payablesSection" class="finance-section" style="display: none;">
+  <div class="section-header">
+    <h2>📝 Accounts Payable</h2>
+    <button class="btn-secondary" onclick="hideAllSections()">← Back to Dashboard</button>
+  </div>
+  
+  <div class="payables-form">
+    <form id="addPayableForm" class="form-grid">
+      <select name="supplier_id" required>
+        <option value="">Select Supplier</option>
+        <!-- Will be populated via API -->
+      </select>
+      <input name="invoice_ref" placeholder="Supplier Invoice #" required />
+      <input name="amount" type="number" step="0.01" placeholder="Amount" required />
+      <input name="due_date" type="date" required />
+      <input name="description" placeholder="Description" />
+      <button type="submit" class="btn-primary">Add Payable</button>
+    </form>
+  </div>
+  
+  <div class="payables-table" id="payablesTable">
+    <!-- Will be populated via API -->
+  </div>
+</div>
+
+<!-- Tax Section -->
+<div id="taxSection" class="finance-section" style="display: none;">
+  <div class="section-header">
+    <h2>🧾 Tax Reports</h2>
+    <button class="btn-secondary" onclick="hideAllSections()">← Back to Dashboard</button>
+  </div>
+  
+  <div class="tax-summary">
+    <div class="tax-card">
+      <div class="tax-title">Monthly VAT Summary</div>
+      <div class="tax-amount">${{ '%.2f'|format(financial_summary.total_tax) }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Modal -->
+<div id="paymentModal" class="modal" style="display: none;">
+  <div class="modal-content">
+    <h3>Record Payment</h3>
+    <form id="paymentForm">
+      <input type="hidden" id="invoiceId" />
+      <select name="method" required>
+        <option value="cash">Cash</option>
+        <option value="card">Card</option>
+        <option value="wallet">Digital Wallet</option>
+      </select>
+      <input name="amount" type="number" step="0.01" placeholder="Payment Amount" required />
+      <input name="reference" placeholder="Reference/Transaction ID" />
+      <div class="modal-actions">
+        <button type="submit" class="btn-primary">Record Payment</button>
+        <button type="button" class="btn-secondary" onclick="closePaymentModal()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function showInvoicesSection() {
+  hideAllSections();
+  document.getElementById('invoicesSection').style.display = 'block';
+}
+
+function showPaymentsSection() {
+  hideAllSections();
+  document.getElementById('paymentsSection').style.display = 'block';
+}
+
+function showReceivablesSection() {
+  hideAllSections();
+  document.getElementById('receivablesSection').style.display = 'block';
+}
+
+function showPayablesSection() {
+  hideAllSections();
+  document.getElementById('payablesSection').style.display = 'block';
+  loadPayables();
+}
+
+function showTaxSection() {
+  hideAllSections();
+  document.getElementById('taxSection').style.display = 'block';
+}
+
+function hideAllSections() {
+  document.querySelectorAll('.finance-section').forEach(section => {
+    section.style.display = 'none';
+  });
+  document.querySelector('.stats-grid').style.display = 'grid';
+  document.querySelector('.finance-modules-grid').style.display = 'grid';
+}
+
+function recordPayment(invoiceId) {
+  document.getElementById('invoiceId').value = invoiceId;
+  document.getElementById('paymentModal').style.display = 'block';
+}
+
+function closePaymentModal() {
+  document.getElementById('paymentModal').style.display = 'none';
+}
+
+function loadPayables() {
+  fetch('/finance/api/accounts-payable')
+    .then(response => response.json())
+    .then(data => {
+      const table = document.getElementById('payablesTable');
+      let html = '<table class="table"><thead><tr><th>Supplier</th><th>Invoice #</th><th>Amount</th><th>Balance</th><th>Due Date</th><th>Days Overdue</th></tr></thead><tbody>';
+      
+      data.forEach(ap => {
+        html += `<tr class="${ap.days_overdue > 0 ? 'overdue' : ''}">`;
+        html += `<td>${ap.supplier_name}</td>`;
+        html += `<td>${ap.invoice_ref}</td>`;
+        html += `<td>$${ap.amount.toFixed(2)}</td>`;
+        html += `<td>$${ap.balance.toFixed(2)}</td>`;
+        html += `<td>${ap.due_date}</td>`;
+        html += `<td>${ap.days_overdue}</td>`;
+        html += '</tr>';
+      });
+      
+      html += '</tbody></table>';
+      table.innerHTML = html;
+    });
+}
+
+// Handle payment form submission
+document.getElementById('paymentForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const formData = new FormData(this);
+  const invoiceId = document.getElementById('invoiceId').value;
+  
+  fetch(`/finance/api/invoices/${invoiceId}/payment`, {
+    method: 'POST',
+    body: formData
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      alert('Payment recorded successfully!');
+      closePaymentModal();
+      location.reload();
+    } else {
+      alert('Error recording payment');
+    }
+  });
+});
+
+function viewReceipt(invoiceId) {
+  window.open(`/finance/api/invoice/${invoiceId}/receipt`, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes');
+}
+
+function viewInvoice(invoiceId) {
+  // Placeholder for invoice viewing functionality
+  alert(`Invoice ${invoiceId} details would be shown here`);
+}
+
+// Invoice Management Functions
+let currentPage = 0;
+let currentFilters = {};
+
+// Function to load invoices with filters
+function loadInvoices(page = 0) {
+  const params = new URLSearchParams({
+    offset: page * 20,
+    limit: 20,
+    ...currentFilters
+  });
+  
+  fetch(`/finance/api/invoices?${params}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        displayInvoices(data.invoices);
+        updatePagination(data.total, page);
+      }
+    })
+    .catch(error => console.error('Error loading invoices:', error));
+}
+
+// Function to display invoices in table
+function displayInvoices(invoices) {
+  const tbody = document.getElementById('invoices-table-body');
+  tbody.innerHTML = '';
+  
+  invoices.forEach(invoice => {
+    const statusClass = getStatusClass(invoice.status);
+    const row = `
+      <tr>
+        <td><strong>${invoice.invoice_no}</strong></td>
+        <td>${invoice.customer_name}</td>
+        <td>${new Date(invoice.created_at).toLocaleDateString()}</td>
+        <td>$${invoice.total_amount.toFixed(2)}</td>
+        <td><span class="badge ${statusClass}">${invoice.status.toUpperCase()}</span></td>
+        <td>
+          <div class="btn-group btn-group-sm" role="group">
+            <button class="btn btn-outline-primary" onclick="viewInvoiceDetails(${invoice.id})" title="View Invoice">
+              📄
+            </button>
+            ${invoice.receipt_id ? `<button class="btn btn-outline-success" onclick="viewReceipt(${invoice.receipt_id})" title="View Receipt">🧾</button>` : ''}
+            <button class="btn btn-outline-info" onclick="exportInvoice(${invoice.id}, 'pdf')" title="Export PDF">
+              📄
+            </button>
+            <button class="btn btn-outline-secondary" onclick="exportInvoice(${invoice.id}, 'excel')" title="Export Excel">
+              📊
+            </button>
+            <button class="btn btn-outline-warning" onclick="updateInvoiceStatus(${invoice.id}, '${invoice.status}')" title="Update Status">
+              ✏️
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+    tbody.innerHTML += row;
+  });
+}
+
+// Function to get status badge class
+function getStatusClass(status) {
+  switch(status) {
+    case 'paid': return 'bg-success';
+    case 'overdue': return 'bg-danger';
+    case 'sent': return 'bg-info';
+    case 'draft': return 'bg-secondary';
+    case 'cancelled': return 'bg-dark';
+    default: return 'bg-secondary';
+  }
+}
+
+// Function to update pagination
+function updatePagination(total, currentPageNum) {
+  const pagination = document.getElementById('invoice-pagination');
+  const totalPages = Math.ceil(total / 20);
+  
+  let paginationHTML = '';
+  
+  // Previous button
+  if (currentPageNum > 0) {
+    paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="loadInvoices(${currentPageNum - 1})">Previous</a></li>`;
+  }
+  
+  // Page numbers
+  for (let i = Math.max(0, currentPageNum - 2); i <= Math.min(totalPages - 1, currentPageNum + 2); i++) {
+    const activeClass = i === currentPageNum ? 'active' : '';
+    paginationHTML += `<li class="page-item ${activeClass}"><a class="page-link" href="#" onclick="loadInvoices(${i})">${i + 1}</a></li>`;
+  }
+  
+  // Next button
+  if (currentPageNum < totalPages - 1) {
+    paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="loadInvoices(${currentPageNum + 1})">Next</a></li>`;
+  }
+  
+  pagination.innerHTML = paginationHTML;
+  currentPage = currentPageNum;
+}
+
+// Function to view invoice details
+function viewInvoiceDetails(invoiceId) {
+  fetch(`/finance/api/invoices/${invoiceId}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        showInvoiceModal(data.invoice);
+      }
+    })
+    .catch(error => console.error('Error loading invoice:', error));
+}
+
+// Function to show invoice modal
+function showInvoiceModal(invoice) {
+  const modalHTML = `
+    <div class="modal fade" id="invoiceModal" tabindex="-1">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Invoice ${invoice.invoice_no}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <h6>Invoice Details</h6>
+                <p><strong>Invoice #:</strong> ${invoice.invoice_no}</p>
+                <p><strong>Order #:</strong> ${invoice.order_no}</p>
+                <p><strong>Date:</strong> ${new Date(invoice.created_at).toLocaleDateString()}</p>
+                <p><strong>Status:</strong> <span class="badge ${getStatusClass(invoice.status)}">${invoice.status.toUpperCase()}</span></p>
+              </div>
+              <div class="col-md-6">
+                <h6>Customer</h6>
+                <p><strong>Name:</strong> ${invoice.customer.name}</p>
+                <p><strong>Phone:</strong> ${invoice.customer.phone || 'N/A'}</p>
+              </div>
+            </div>
+            
+            <h6>Items</h6>
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Qty</th>
+                  <th>Price</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${invoice.items.map(item => `
+                  <tr>
+                    <td>${item.name}</td>
+                    <td>${item.quantity}</td>
+                    <td>$${item.unit_price.toFixed(2)}</td>
+                    <td>$${item.total.toFixed(2)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            
+            <div class="text-end">
+              <p><strong>Subtotal: $${invoice.amount.toFixed(2)}</strong></p>
+              <p><strong>Tax: $${invoice.tax_amount.toFixed(2)}</strong></p>
+              <p class="h5"><strong>Total: $${invoice.total_amount.toFixed(2)}</strong></p>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-primary" onclick="exportInvoice(${invoice.id}, 'pdf')">Export PDF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  // Remove existing modal
+  const existingModal = document.getElementById('invoiceModal');
+  if (existingModal) {
+    existingModal.remove();
+  }
+  
+  // Add new modal
+  document.body.insertAdjacentHTML('beforeend', modalHTML);
+  const modal = new bootstrap.Modal(document.getElementById('invoiceModal'));
+  modal.show();
+}
+
+// Function to export invoice
+function exportInvoice(invoiceId, format) {
+  const url = `/finance/api/invoices/${invoiceId}/export/${format}`;
+  window.open(url, '_blank');
+}
+
+// Function to update invoice status
+function updateInvoiceStatus(invoiceId, currentStatus) {
+  const statuses = ['draft', 'sent', 'paid', 'overdue', 'cancelled'];
+  const newStatus = prompt(`Current status: ${currentStatus}\nEnter new status (${statuses.join(', ')}):`, currentStatus);
+  
+  if (newStatus && statuses.includes(newStatus) && newStatus !== currentStatus) {
+    fetch(`/finance/api/invoices/${invoiceId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ status: newStatus })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        loadInvoices(currentPage);
+        loadFinancialSummary();
+      } else {
+        alert('Failed to update invoice status');
+      }
+    })
+    .catch(error => {
+      console.error('Error updating invoice:', error);
+      alert('Failed to update invoice status');
+    });
+  }
+}
+
+// Function to view receipt
+function viewReceipt(receiptId) {
+  const receiptUrl = `/api/receipt/history/${receiptId}`;
+  window.open(receiptUrl, '_blank', 'width=800,height=600,scrollbars=yes');
+}
+
+// Function to apply filters
+function applyFilters() {
+  currentFilters = {};
+  
+  const status = document.getElementById('status-filter').value;
+  const dateFrom = document.getElementById('date-from').value;
+  const dateTo = document.getElementById('date-to').value;
+  const customerSearch = document.getElementById('customer-search').value;
+  
+  if (status) currentFilters.status = status;
+  if (dateFrom) currentFilters.date_from = dateFrom;
+  if (dateTo) currentFilters.date_to = dateTo;
+  if (customerSearch) currentFilters.customer_search = customerSearch;
+  
+  loadInvoices(0);
+}
+
+// Add event listeners for filters
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('status-filter').addEventListener('change', applyFilters);
+  document.getElementById('date-from').addEventListener('change', applyFilters);
+  document.getElementById('date-to').addEventListener('change', applyFilters);
+  document.getElementById('customer-search').addEventListener('input', debounce(applyFilters, 500));
+});
+
+// Debounce function for search input
+function debounce(func, wait) {
+  let timeout;
+  return function executedFunction(...args) {
+    const later = () => {
+      clearTimeout(timeout);
+      func(...args);
+    };
+    clearTimeout(timeout);
+    timeout = setTimeout(later, wait);
+  };
+}
+</script>
+{% endblock %}

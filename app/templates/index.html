@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="grid">
+  <a class="card" href="/pos">
+    <div class="icon">🧾</div>
+    <div class="label">كاشير</div>
+    <div class="desc">Point of Sale & Orders</div>
+  </a>
+  <a class="card" href="/inventory">
+    <div class="icon">📦</div>
+    <div class="label">مخزن</div>
+    <div class="desc">Stock & Suppliers</div>
+  </a>
+  <a class="card" href="/crm">
+    <div class="icon">👥</div>
+    <div class="label">بيانات عملاء</div>
+    <div class="desc">Customers & Orders</div>
+  </a>
+  <a class="card" href="/finance">
+    <div class="icon">💰</div>
+    <div class="label">ماليات</div>
+    <div class="desc">Payments & Accounts</div>
+  </a>
+  <a class="card" href="/admin">
+    <div class="icon">⚙️</div>
+    <div class="label">اعدادات</div>
+    <div class="desc">Settings & Config</div>
+  </a>
+</div>
+{% endblock %}

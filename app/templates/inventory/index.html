@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Inventory</h1>
+<div class="row">
+  <section class="panel">
+    <h2>Add Item</h2>
+    <form method="post" action="/inventory/item">
+      <input name="name" placeholder="Name" required />
+      <input name="sku" placeholder="SKU" />
+      <input name="price" type="number" step="0.01" placeholder="Price" />
+      <input name="cost" type="number" step="0.01" placeholder="Cost" />
+      <select name="category_id">
+        <option value="">Select Category (Optional)</option>
+        {% for category in category_hierarchy %}
+        <option value="{{ category.id }}">{{ category.name_en }} ({{ category.name_ar }})</option>
+        {% endfor %}
+      </select>
+      <label class="inline"><input type="checkbox" name="is_menu_item" checked /> Menu item</label>
+      <button type="submit">Save</button>
+    </form>
+  </section>
+  
+  <section class="panel">
+    <h2>Manage Categories</h2>
+    <div class="category-actions">
+      <a href="/inventory/categories" class="btn-secondary">Manage All Categories</a>
+    </div>
+    
+    <!-- Current Categories List -->
+    <div class="categories-list" style="margin-top: 15px;">
+      <h4>Current Categories:</h4>
+      {% for category in category_hierarchy %}
+      <div class="category-item" style="display: flex; justify-content: space-between; align-items: center; padding: 8px; border: 1px solid #ddd; margin: 5px 0; border-radius: 4px;">
+        <div>
+          <strong>{{ category.name_en }}</strong> ({{ category.name_ar }})
+          {% if category.description %}<br><small>{{ category.description }}</small>{% endif %}
+        </div>
+        <div>
+          {% if category.is_active %}
+          <form method="post" action="/inventory/api/categories/{{ category.id }}/deactivate" style="display: inline;">
+            <button type="submit" class="btn-sm btn-danger" onclick="return confirm('Deactivate this category?')">Deactivate</button>
+          </form>
+          {% else %}
+          <form method="post" action="/inventory/api/categories/{{ category.id }}/activate" style="display: inline;">
+            <button type="submit" class="btn-sm btn-success">Activate</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  
+  <section class="panel">
+    <h2>Stock Movement</h2>
+    <form method="post" action="/inventory/stock">
+      <select name="item_id">
+        {% for i in items %}
+          <option value="{{ i.id }}">{{ i.name }}</option>
+        {% endfor %}
+      </select>
+      <input name="qty" type="number" step="0.01" placeholder="Qty (+/-)" required />
+      <select name="movement_type">
+        <option value="receive">Receive</option>
+        <option value="return_supplier">Return to Supplier</option>
+        <option value="wastage">Wastage</option>
+        <option value="adjust">Manual Adjust</option>
+      </select>
+      <input name="reference" placeholder="Reference" />
+      <button type="submit">Record</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Items</h2>
+  <table class="table">
+    <thead><tr><th>SKU</th><th>Name</th><th>Price</th><th>Cost</th><th>Active</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for i in items %}
+        <tr>
+          <td>{{ i.sku or '' }}</td>
+          <td>{{ i.name }}</td>
+          <td>{{ '%.2f'|format(i.price) }}</td>
+          <td>{{ '%.2f'|format(i.cost) }}</td>
+          <td>{{ '✅' if i.active else '❌' }}</td>
+          <td>
+            {% if i.active %}
+            <form method="post" action="/inventory/item/{{ i.id }}/deactivate" style="display: inline;">
+              <button type="submit" class="btn-sm btn-danger" onclick="return confirm('Are you sure you want to deactivate this item?')">
+                Deactivate
+              </button>
+            </form>
+            {% else %}
+            <form method="post" action="/inventory/item/{{ i.id }}/activate" style="display: inline;">
+              <button type="submit" class="btn-sm btn-success">
+                Activate
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Category management functions removed
+</script>
+{% endblock %}

@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="categories-header">
+  <h1>🏷️ Category Management</h1>
+  <div class="header-actions">
+    <button class="btn-primary" onclick="showCreateModal()">+ Add Category</button>
+    <a href="/inventory" class="btn-secondary">Back to Inventory</a>
+  </div>
+</div>
+
+<div class="categories-content">
+  <div class="panel">
+    <div class="panel-header">
+      <h3>📋 Categories</h3>
+    </div>
+    
+    {% if categories %}
+    <div class="categories-table-container">
+      <table class="categories-table">
+        <thead>
+          <tr>
+            <th>English Name</th>
+            <th>Arabic Name</th>
+            <th>Description</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for category in categories %}
+          <tr class="{{ 'inactive' if not category.is_active else '' }}">
+            <td class="category-name">{{ category.name_en }}</td>
+            <td class="category-name-ar">{{ category.name_ar }}</td>
+            <td class="description">{{ category.description or '-' }}</td>
+            <td>
+              <span class="status-badge {{ 'active' if category.is_active else 'inactive' }}">
+                {{ 'Active' if category.is_active else 'Inactive' }}
+              </span>
+            </td>
+            <td class="date-cell">{{ category.created_at.strftime('%Y-%m-%d') if category.created_at else '-' }}</td>
+            <td class="actions-cell">
+              <button class="btn-sm btn-secondary" onclick="editCategory({{ category.id }})">
+                Edit
+              </button>
+              {% if category.is_active %}
+              <form method="post" action="/inventory/api/categories/{{ category.id }}/deactivate" style="display: inline;">
+                <button type="submit" class="btn-sm btn-danger" onclick="return confirm('Are you sure you want to deactivate this category?')">
+                  Deactivate
+                </button>
+              </form>
+              {% else %}
+              <form method="post" action="/inventory/api/categories/{{ category.id }}/activate" style="display: inline;">
+                <button type="submit" class="btn-sm btn-success">
+                  Activate
+                </button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="no-data">
+      <div class="no-data-icon">🏷️</div>
+      <h3>No Categories Found</h3>
+      <p>No categories have been created yet. Click "Add Category" to create your first category.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Create Category Modal -->
+<div id="createModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Create New Category</h3>
+      <span class="close" onclick="hideCreateModal()">&times;</span>
+    </div>
+    <form method="post" action="/inventory/category">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="name_en">English Name *</label>
+          <input type="text" id="name_en" name="name_en" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="name_ar">Arabic Name *</label>
+          <input type="text" id="name_ar" name="name_ar" class="form-control" required dir="rtl">
+        </div>
+        <div class="form-group">
+          <label for="description">Description</label>
+          <textarea id="description" name="description" class="form-control" rows="3"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="hideCreateModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Create Category</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Category Modal -->
+<div id="editModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Edit Category</h3>
+      <span class="close" onclick="hideEditModal()">&times;</span>
+    </div>
+    <form method="post" id="editForm">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="edit_name_en">English Name *</label>
+          <input type="text" id="edit_name_en" name="name_en" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="edit_name_ar">Arabic Name *</label>
+          <input type="text" id="edit_name_ar" name="name_ar" class="form-control" required dir="rtl">
+        </div>
+        <div class="form-group">
+          <label for="edit_description">Description</label>
+          <textarea id="edit_description" name="description" class="form-control" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="edit_is_active" name="is_active" value="true">
+            Active
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="hideEditModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Update Category</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showCreateModal() {
+    document.getElementById('createModal').style.display = 'block';
+}
+
+function hideCreateModal() {
+    document.getElementById('createModal').style.display = 'none';
+    document.getElementById('createModal').querySelector('form').reset();
+}
+
+function showEditModal() {
+    document.getElementById('editModal').style.display = 'block';
+}
+
+function hideEditModal() {
+    document.getElementById('editModal').style.display = 'none';
+    document.getElementById('editForm').reset();
+}
+
+function editCategory(id) {
+    // Fetch category data via API
+    fetch('/inventory/api/categories/' + id)
+        .then(response => response.json())
+        .then(category => {
+            document.getElementById('edit_name_en').value = category.name_en;
+            document.getElementById('edit_name_ar').value = category.name_ar;
+            document.getElementById('edit_description').value = category.description || '';
+            document.getElementById('edit_is_active').checked = category.is_active;
+            document.getElementById('editForm').action = '/inventory/api/categories/' + id;
+            showEditModal();
+        })
+        .catch(error => {
+            console.error('Error fetching category:', error);
+            alert('Error loading category data');
+        });
+}
+
+// Close modals when clicking outside
+window.onclick = function(event) {
+    var createModal = document.getElementById('createModal');
+    var editModal = document.getElementById('editModal');
+    if (event.target == createModal) {
+        hideCreateModal();
+    }
+    if (event.target == editModal) {
+        hideEditModal();
+    }
+}
+</script>
+{% endblock %}

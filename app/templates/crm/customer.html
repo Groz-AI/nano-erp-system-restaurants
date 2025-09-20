@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="customer-header">
+  <div class="customer-info">
+    <h1>👤 {{ customer.name }}</h1>
+    <div class="customer-meta">
+      <span class="loyalty-tier tier-{{ insights.loyalty_tier.lower() }}">{{ insights.loyalty_tier }} Member</span>
+      <span class="loyalty-points">{{ customer.loyalty_points }} Points</span>
+    </div>
+  </div>
+  <div class="customer-actions">
+    <button onclick="toggleEditForm()" class="btn-secondary">✏️ Edit Customer</button>
+    <a href="/crm" class="btn-secondary">← Back to CRM</a>
+  </div>
+</div>
+
+<div class="customer-layout">
+  <div class="customer-main">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>📊 Customer Insights</h3>
+      </div>
+      
+      <div class="insights-grid">
+        <div class="insight-card">
+          <div class="insight-value">{{ customer.total_orders }}</div>
+          <div class="insight-label">Total Orders</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-value">${{ '%.2f'|format(customer.total_spent) }}</div>
+          <div class="insight-label">Total Spent</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-value">${{ '%.2f'|format(insights.avg_order_value) }}</div>
+          <div class="insight-label">Avg Order Value</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-value">{{ insights.recent_orders_count }}</div>
+          <div class="insight-label">Orders (30 days)</div>
+        </div>
+      </div>
+
+      {% if insights.favorite_items %}
+      <div class="favorite-items">
+        <h4>🍽️ Favorite Items</h4>
+        <div class="items-list">
+          {% for item_name, qty in insights.favorite_items %}
+            <div class="favorite-item">
+              <span class="item-name">{{ item_name }}</span>
+              <span class="item-count">{{ qty }}x ordered</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3>📋 Order History</h3>
+      </div>
+      
+      {% if orders %}
+      <div class="orders-table">
+        <table class="table enhanced-table">
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Total</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+            <tr>
+              <td><a href="/pos/order/{{ order.id }}" class="order-link">#{{ order.id }}</a></td>
+              <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else 'N/A' }}</td>
+              <td>
+                <span class="order-type">
+                  {% if order.order_type %}
+                    {{ order.order_type.value.replace('_', ' ').title() }}
+                  {% else %}
+                    N/A
+                  {% endif %}
+                </span>
+              </td>
+              <td>
+                <span class="status-badge status-{{ order.status.value if order.status else 'pending' }}">
+                  {% if order.status %}
+                    {{ order.status.value.replace('_', ' ').title() }}
+                  {% else %}
+                    Pending
+                  {% endif %}
+                </span>
+              </td>
+              <td class="amount">${{ '%.2f'|format(order.total) }}</td>
+              <td>
+                <a href="/pos/order/{{ order.id }}" class="btn-sm btn-info">View</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <p>No orders found for this customer.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="customer-sidebar">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>📞 Contact Information</h3>
+      </div>
+      
+      <div class="contact-info">
+        <div class="contact-item">
+          <strong>Name:</strong>
+          <span>{{ customer.name }}</span>
+        </div>
+        {% if customer.phone %}
+        <div class="contact-item">
+          <strong>Phone:</strong>
+          <span>{{ customer.phone }}</span>
+        </div>
+        {% endif %}
+        {% if customer.email %}
+        <div class="contact-item">
+          <strong>Email:</strong>
+          <span>{{ customer.email }}</span>
+        </div>
+        {% endif %}
+        {% if customer.address %}
+        <div class="contact-item">
+          <strong>Address:</strong>
+          <span>{{ customer.address }}</span>
+        </div>
+        {% endif %}
+        <div class="contact-item">
+          <strong>Preferred Payment:</strong>
+          <span>{{ customer.preferred_payment_method.title() if customer.preferred_payment_method else 'Cash' }}</span>
+        </div>
+        {% if customer.last_order_date %}
+        <div class="contact-item">
+          <strong>Last Order:</strong>
+          <span>{{ customer.last_order_date.strftime('%Y-%m-%d') }}</span>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if customer.notes %}
+      <div class="customer-notes">
+        <h4>📝 Notes</h4>
+        <p>{{ customer.notes }}</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="panel edit-form" id="editForm" style="display: none;">
+      <div class="panel-header">
+        <h3>✏️ Edit Customer</h3>
+      </div>
+      
+      <form method="post" action="/crm/customer/{{ customer.id }}/update" class="customer-form">
+        <div class="form-group">
+          <label>Name *</label>
+          <input name="name" type="text" class="form-control" value="{{ customer.name }}" required />
+        </div>
+        
+        <div class="form-group">
+          <label>Phone</label>
+          <input name="phone" type="tel" class="form-control" value="{{ customer.phone or '' }}" />
+        </div>
+        
+        <div class="form-group">
+          <label>Email</label>
+          <input name="email" type="email" class="form-control" value="{{ customer.email or '' }}" />
+        </div>
+        
+        <div class="form-group">
+          <label>Address</label>
+          <textarea name="address" class="form-control" rows="3">{{ customer.address or '' }}</textarea>
+        </div>
+        
+        <div class="form-group">
+          <label>Preferred Payment Method</label>
+          <select name="preferred_payment_method" class="form-control">
+            <option value="cash" {% if customer.preferred_payment_method == 'cash' %}selected{% endif %}>Cash</option>
+            <option value="card" {% if customer.preferred_payment_method == 'card' %}selected{% endif %}>Card</option>
+            <option value="wallet" {% if customer.preferred_payment_method == 'wallet' %}selected{% endif %}>Digital Wallet</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea name="notes" class="form-control" rows="3">{{ customer.notes or '' }}</textarea>
+        </div>
+        
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save Changes</button>
+          <button type="button" onclick="toggleEditForm()" class="btn-secondary">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleEditForm() {
+    const form = document.getElementById('editForm');
+    if (form.style.display === 'none') {
+        form.style.display = 'block';
+        form.scrollIntoView({ behavior: 'smooth' });
+    } else {
+        form.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

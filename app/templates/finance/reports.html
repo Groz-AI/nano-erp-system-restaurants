@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>📈 Financial Reports & Analytics</h1>
+
+<div class="stats-grid">
+  <div class="stat-card revenue">
+    <div class="stat-icon">💰</div>
+    <div class="stat-value">${{ '%.2f'|format(financial_summary.total_revenue) }}</div>
+    <div class="stat-label">Total Revenue</div>
+  </div>
+  <div class="stat-card sales">
+    <div class="stat-icon">📊</div>
+    <div class="stat-value">${{ '%.2f'|format(financial_summary.total_sales) }}</div>
+    <div class="stat-label">Sales Revenue</div>
+  </div>
+  <div class="stat-card tax">
+    <div class="stat-icon">🧾</div>
+    <div class="stat-value">${{ '%.2f'|format(financial_summary.total_tax) }}</div>
+    <div class="stat-label">Tax Collected</div>
+  </div>
+  <div class="stat-card invoices">
+    <div class="stat-icon">📄</div>
+    <div class="stat-value">{{ financial_summary.paid_invoices_count }}</div>
+    <div class="stat-label">Paid Invoices</div>
+  </div>
+</div>
+
+<!-- Daily Sales Report -->
+<div class="row">
+  <section class="panel">
+    <h2>📅 Daily Sales Report - {{ daily_report.date }}</h2>
+    <div class="daily-stats">
+      <div class="daily-stat">
+        <span class="label">Total Invoices:</span>
+        <span class="value">{{ daily_report.total_invoices }}</span>
+      </div>
+      <div class="daily-stat">
+        <span class="label">Sales Amount:</span>
+        <span class="value">${{ '%.2f'|format(daily_report.total_sales) }}</span>
+      </div>
+      <div class="daily-stat">
+        <span class="label">Tax Collected:</span>
+        <span class="value">${{ '%.2f'|format(daily_report.total_tax) }}</span>
+      </div>
+      <div class="daily-stat">
+        <span class="label">Total Revenue:</span>
+        <span class="value">${{ '%.2f'|format(daily_report.total_revenue) }}</span>
+      </div>
+    </div>
+    
+    <h3>Payment Method Breakdown</h3>
+    <div class="payment-breakdown">
+      {% for method, amount in daily_report.payment_breakdown.items() %}
+      <div class="payment-item">
+        <span class="method">{{ method.title() }}</span>
+        <span class="amount">${{ '%.2f'|format(amount) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<!-- Tax Summary Report -->
+<div class="row">
+  <section class="panel">
+    <h2>🧾 Tax Summary Report</h2>
+    <div class="tax-summary-table">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Tax Type</th>
+            <th>Base Amount</th>
+            <th>Tax Amount</th>
+            <th>Effective Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tax in tax_summary %}
+          <tr>
+            <td>{{ tax.tax_type }}</td>
+            <td>${{ '%.2f'|format(tax.total_base) }}</td>
+            <td>${{ '%.2f'|format(tax.total_tax) }}</td>
+            <td>{{ '%.1f'|format((tax.total_tax / tax.total_base * 100) if tax.total_base > 0 else 0) }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  
+  <section class="panel">
+    <h2>📊 Outstanding Balances</h2>
+    <div class="balance-summary">
+      <div class="balance-item receivables">
+        <div class="balance-label">Accounts Receivable</div>
+        <div class="balance-amount">${{ '%.2f'|format(financial_summary.outstanding_receivables) }}</div>
+      </div>
+      <div class="balance-item payables">
+        <div class="balance-label">Accounts Payable</div>
+        <div class="balance-amount">${{ '%.2f'|format(financial_summary.outstanding_payables) }}</div>
+      </div>
+      <div class="balance-item overdue">
+        <div class="balance-label">Overdue Invoices</div>
+        <div class="balance-amount">{{ financial_summary.overdue_invoices_count }}</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Recent Invoices -->
+<div class="row">
+  <section class="panel">
+    <h2>📄 Recent Invoices</h2>
+    <div class="invoices-table">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Invoice #</th>
+            <th>Amount</th>
+            <th>Tax</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for invoice in daily_report.invoices %}
+          <tr>
+            <td>{{ invoice.invoice_no }}</td>
+            <td>${{ '%.2f'|format(invoice.amount) }}</td>
+            <td>${{ '%.2f'|format(invoice.tax_amount) }}</td>
+            <td>${{ '%.2f'|format(invoice.total_amount) }}</td>
+            <td><span class="badge badge-{{ invoice.status }}">{{ invoice.status.title() }}</span></td>
+            <td>{{ invoice.created_at[:19] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- Export Options -->
+<div class="export-section">
+  <h3>📥 Export Reports</h3>
+  <div class="export-buttons">
+    <button class="btn-primary" onclick="exportDailyReport()">Export Daily Report</button>
+    <button class="btn-primary" onclick="exportTaxSummary()">Export Tax Summary</button>
+    <button class="btn-primary" onclick="exportFinancialSummary()">Export Financial Summary</button>
+  </div>
+</div>
+
+<div class="panel-footer">
+  <a href="/finance" class="btn-secondary">← Back to Finance</a>
+</div>
+
+<script>
+function exportDailyReport() {
+  const date = '{{ daily_report.date }}';
+  window.open(`/finance/api/daily-sales-report?date_str=${date}&format=csv`, '_blank');
+}
+
+function exportTaxSummary() {
+  alert('Tax summary export feature coming soon!');
+}
+
+function exportFinancialSummary() {
+  const data = {{ financial_summary|tojson }};
+  const csv = Object.entries(data).map(([key, value]) => `${key},${value}`).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'financial_summary.csv';
+  a.click();
+}
+</script>
+{% endblock %}
